@@ -1,59 +1,136 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Tabs } from 'expo-router';
 import React from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { Link, Tabs } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { useI18n } from '../../constants/i18n';
+import { useTheme } from '../../constants/theme';
+import { useCart } from '../../context/CartContext';
 
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
-import { useClientOnlyValue } from '@/components/useClientOnlyValue';
+function TabBarIcon({ name, color, focused }: { name: keyof typeof Ionicons.glyphMap; color: string; focused: boolean }) {
+  return (
+    <View style={styles.iconContainer}>
+      {focused && (
+        <View style={styles.activeIndicator}>
+          <LinearGradient colors={['#00B894', '#55E6C1']} style={styles.indicatorGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
+        </View>
+      )}
+      <Ionicons name={name} size={24} color={color} />
+    </View>
+  );
+}
 
-// You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
-function TabBarIcon(props: {
-  name: React.ComponentProps<typeof FontAwesome>['name'];
-  color: string;
-}) {
-  return <FontAwesome size={28} style={{ marginBottom: -3 }} {...props} />;
+function CartTabIcon({ color, focused }: { color: string; focused: boolean }) {
+  const { itemCount } = useCart();
+  const { colors } = useTheme();
+  return (
+    <View style={styles.iconContainer}>
+      {focused && (
+        <View style={styles.activeIndicator}>
+          <LinearGradient colors={['#00B894', '#55E6C1']} style={styles.indicatorGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
+        </View>
+      )}
+      <Ionicons name={focused ? 'cart' : 'cart-outline'} size={24} color={color} />
+      {itemCount > 0 && (
+        <View style={[styles.badge, { backgroundColor: colors.secondary }]}>
+          <View style={styles.badgeInner}>
+            <Ionicons name="ellipse" size={5} color="#FFF" />
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function ProfileTabIcon({ color, focused }: { color: string; focused: boolean }) {
+  return (
+    <View style={styles.iconContainer}>
+      {focused && (
+        <View style={styles.activeIndicator}>
+          <LinearGradient colors={['#00B894', '#55E6C1']} style={styles.indicatorGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} />
+        </View>
+      )}
+      <View style={[styles.profileIcon, { borderColor: focused ? color : 'transparent' }]}>
+        <Ionicons name={focused ? 'person' : 'person-outline'} size={18} color={color} />
+      </View>
+    </View>
+  );
 }
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  const { colors } = useTheme();
+  const { t } = useI18n();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        // Disable the static render of the header on web
-        // to prevent a hydration error in React Navigation v6.
-        headerShown: useClientOnlyValue(false, true),
-      }}>
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: colors.backgroundLight,
+          borderTopWidth: 0,
+          height: Platform.OS === 'ios' ? 88 : 75,
+          paddingBottom: Platform.OS === 'ios' ? 28 : 16,
+          paddingTop: 8,
+          ...Platform.select({
+            ios: { shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.08, shadowRadius: 12 },
+            android: { elevation: 15 },
+          }),
+        },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '600', marginTop: 2 },
+      }}
+    >
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: t('profile'),
+          tabBarIcon: ({ color, focused }) => <ProfileTabIcon color={color} focused={focused} />,
+        }}
+      />
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Tab One',
-          tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
-          headerRight: () => (
-            <Link href="/modal" asChild>
-              <Pressable>
-                {({ pressed }) => (
-                  <FontAwesome
-                    name="info-circle"
-                    size={25}
-                    color={Colors[colorScheme ?? 'light'].text}
-                    style={{ marginRight: 15, opacity: pressed ? 0.5 : 1 }}
-                  />
-                )}
-              </Pressable>
-            </Link>
+          title: t('home'),
+          tabBarIcon: ({ color, focused }) => (
+            <TabBarIcon name={focused ? 'home' : 'home-outline'} color={color} focused={focused} />
           ),
         }}
       />
       <Tabs.Screen
-        name="two"
+        name="wallet"
         options={{
-          title: 'Tab Two',
-          tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
+          title: t('wallet'),
+          tabBarIcon: ({ color, focused }) => (
+            <TabBarIcon name={focused ? 'wallet' : 'wallet-outline'} color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="my-courses"
+        options={{
+          title: t('myCourses'),
+          tabBarIcon: ({ color, focused }) => (
+            <TabBarIcon name={focused ? 'book' : 'book-outline'} color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="cart"
+        options={{
+          title: t('cart'),
+          tabBarIcon: ({ color, focused }) => <CartTabIcon color={color} focused={focused} />,
         }}
       />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  iconContainer: { alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  activeIndicator: { position: 'absolute', top: -12, width: 24, height: 3, borderRadius: 2, overflow: 'hidden' },
+  indicatorGradient: { flex: 1, borderRadius: 2 },
+  badge: { position: 'absolute', top: -3, right: -6, width: 14, height: 14, borderRadius: 7 },
+  badgeInner: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  profileIcon: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, justifyContent: 'center', alignItems: 'center' },
+});
